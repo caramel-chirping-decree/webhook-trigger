@@ -1,0 +1,76 @@
+{
+  "host": "0.0.0.0",
+  "port": 8080,
+  "ssl": false,
+  "auth": {
+    "header": "X-API-Key",
+    "value": "your-secret-key"
+  },
+  "triggers": [
+    {
+      "name": "github-push",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "headers.X-GitHub-Event",
+          "operator": "==",
+          "value": "push"
+        }
+      ],
+      "actions": ["log-push", "slack-notify"]
+    },
+    {
+      "name": "large-payment",
+      "match": "all",
+      "conditions": [
+        {
+          "field": "payment.amount",
+          "operator": ">",
+          "value": 1000
+        }
+      ],
+      "actions": ["alert-admin"]
+    },
+    {
+      "name": "error-alert",
+      "match": "any",
+      "conditions": [
+        {
+          "field": "level",
+          "operator": "==",
+          "value": "error"
+        },
+        {
+          "field": "status",
+          "operator": "==",
+          "value": 500
+        }
+      ],
+      "actions": ["log-error"]
+    }
+  ],
+  "actions": {
+    "log-push": {
+      "type": "log",
+      "message": "GitHub push to {{payload.repository.full_name}} by {{payload.pusher.name}}"
+    },
+    "slack-notify": {
+      "type": "webhook",
+      "url": "https://hooks.slack.com/services/XXX/YYY/ZZZ",
+      "method": "POST",
+      "body_template": "{\"text\": \"New push to {{payload.repository.full_name}}\"}"
+    },
+    "alert-admin": {
+      "type": "webhook",
+      "url": "https://your-admin-webhook.com/alert",
+      "method": "POST",
+      "headers": {
+        "Authorization": "Bearer admin-token"
+      }
+    },
+    "log-error": {
+      "type": "log",
+      "message": "ERROR: {{payload.message}}"
+    }
+  }
+}
